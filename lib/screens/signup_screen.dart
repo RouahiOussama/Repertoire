@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
-import '../main.dart';
+import '../l10n/app_localizations.dart';
+import '../services/auth_service.dart';
 
 class SignUpScreen extends StatefulWidget {
   const SignUpScreen({super.key});
@@ -15,11 +16,12 @@ class _SignUpScreenState extends State<SignUpScreen> {
   final TextEditingController _passwordController = TextEditingController();
   final TextEditingController _confirmPasswordController =
       TextEditingController();
+
   bool _isLoading = false;
   bool _obscurePassword = true;
   bool _obscureConfirmPassword = true;
 
-  void _handleSignUp() {
+  Future<void> _handleSignUp() async {
     final firstName = _firstNameController.text.trim();
     final lastName = _lastNameController.text.trim();
     final email = _emailController.text.trim();
@@ -31,55 +33,51 @@ class _SignUpScreenState extends State<SignUpScreen> {
         email.isEmpty ||
         password.isEmpty ||
         confirmPassword.isEmpty) {
-      _showErrorDialog('Veuillez remplir tous les champs');
+      _showErrorDialog('Remplissez tous les champs');
       return;
     }
     if (!email.contains('@')) {
-      _showErrorDialog('Veuillez entrer un email valide');
+      _showErrorDialog('Email invalide');
       return;
     }
     if (password.length < 6) {
-      _showErrorDialog('Le mot de passe doit contenir au moins 6 caractères');
+      _showErrorDialog('6 caractères minimum');
       return;
     }
     if (password != confirmPassword) {
-      _showErrorDialog('Les mots de passe ne correspondent pas');
+      _showErrorDialog('Mots de passe différents');
       return;
     }
 
-    setState(() {
-      _isLoading = true;
-    });
+    setState(() => _isLoading = true);
 
-    // Enregistrement des données dans la liste JSON de main.dart
-    final Map<String, dynamic> newUser = {
-      'firstName': firstName,
-      'lastName': lastName,
-      'email': email,
-      'password': password,
-    };
-    usersList.add(newUser);
-    debugPrint('Utilisateur enregistré dans usersList : $newUser');
-    debugPrint('Liste complète des utilisateurs : $usersList');
-
-    Future<void>.delayed(const Duration(seconds: 2), () {
+    try {
+      await AuthService.register(
+        prenom: firstName,
+        nom: lastName,
+        username: email,
+        password: password,
+      );
       if (!mounted) return;
-      setState(() {
-        _isLoading = false;
-      });
       _showSuccessDialog();
-    });
+    } catch (e) {
+      if (!mounted) return;
+      _showErrorDialog(e.toString().replaceFirst('Exception: ', ''));
+    } finally {
+      if (mounted) setState(() => _isLoading = false);
+    }
   }
 
   void _showErrorDialog(String message) {
+    final l10n = AppLocalizations.of(context);
     showDialog<void>(
       context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('Erreur d\'inscription'),
+      builder: (ctx) => AlertDialog(
+        title: Text(l10n?.erreur ?? 'Erreur'),
         content: Text(message),
         actions: [
           TextButton(
-            onPressed: () => Navigator.of(context).pop(),
+            onPressed: () => Navigator.of(ctx).pop(),
             child: const Text('OK'),
           ),
         ],
@@ -90,175 +88,19 @@ class _SignUpScreenState extends State<SignUpScreen> {
   void _showSuccessDialog() {
     showDialog<void>(
       context: context,
-      builder: (context) => AlertDialog(
+      builder: (ctx) => AlertDialog(
         title: const Text('Inscription réussie !'),
-        content: Text(
-          'Bienvenue ${_firstNameController.text} ! '
-          'Votre compte a été créé avec succès.',
-        ),
+        content: Text('Bienvenue ${_firstNameController.text} !'),
         actions: [
           TextButton(
             onPressed: () {
-              Navigator.of(context).pop();
-              _navigateToLogin();
+              Navigator.of(ctx).pop();
+              Navigator.pushReplacementNamed(context, '/login');
             },
             child: const Text('Se connecter'),
           ),
         ],
       ),
-    );
-  }
-
-  void _navigateToLogin() {
-    Navigator.pushReplacementNamed(context, '/login');
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: Colors.grey[100],
-      appBar: AppBar(
-        title: const Text('Créer un compte'),
-        backgroundColor: Colors.blue,
-        foregroundColor: Colors.white,
-        elevation: 0,
-      ),
-      body: SafeArea(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.all(24),
-          child: Column(
-            children: [
-              const SizedBox(height: 20),
-              const Icon(Icons.person_add, size: 60, color: Colors.blue),
-              const SizedBox(height: 20),
-              const Text(
-                'Inscription',
-                style: TextStyle(
-                  fontSize: 28,
-                  fontWeight: FontWeight.bold,
-                  color: Colors.blue,
-                ),
-              ),
-              const SizedBox(height: 30),
-              _textField(
-                controller: _firstNameController,
-                label: 'Prénom',
-                hint: 'Votre prénom',
-                icon: Icons.person,
-              ),
-              const SizedBox(height: 15),
-              _textField(
-                controller: _lastNameController,
-                label: 'Nom',
-                hint: 'Votre nom',
-                icon: Icons.person_outline,
-              ),
-              const SizedBox(height: 15),
-              _textField(
-                controller: _emailController,
-                label: 'Email',
-                hint: 'votre@email.com',
-                icon: Icons.email,
-                keyboardType: TextInputType.emailAddress,
-              ),
-              const SizedBox(height: 15),
-              _passwordField(
-                controller: _passwordController,
-                label: 'Mot de passe',
-                hint: 'Au moins 6 caractères',
-                obscureText: _obscurePassword,
-                onToggle: () {
-                  setState(() {
-                    _obscurePassword = !_obscurePassword;
-                  });
-                },
-              ),
-              const SizedBox(height: 15),
-              _passwordField(
-                controller: _confirmPasswordController,
-                label: 'Confirmer le mot de passe',
-                hint: 'Retapez votre mot de passe',
-                obscureText: _obscureConfirmPassword,
-                onToggle: () {
-                  setState(() {
-                    _obscureConfirmPassword = !_obscureConfirmPassword;
-                  });
-                },
-              ),
-              const SizedBox(height: 30),
-              _isLoading
-                  ? const CircularProgressIndicator()
-                  : SizedBox(
-                      width: double.infinity,
-                      child: ElevatedButton(
-                        onPressed: _handleSignUp,
-                        child: const Padding(
-                          padding: EdgeInsets.symmetric(vertical: 15),
-                          child: Text(
-                            'S\'inscrire',
-                            style: TextStyle(fontSize: 18),
-                          ),
-                        ),
-                      ),
-                    ),
-              const SizedBox(height: 20),
-              TextButton(
-                onPressed: _navigateToLogin,
-                child: const Text(
-                  'Déjà un compte ? Se connecter',
-                  style: TextStyle(color: Colors.blue, fontSize: 16),
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget _textField({
-    required TextEditingController controller,
-    required String label,
-    required String hint,
-    required IconData icon,
-    TextInputType? keyboardType,
-  }) {
-    return TextField(
-      controller: controller,
-      decoration: InputDecoration(
-        labelText: label,
-        hintText: hint,
-        prefixIcon: Icon(icon),
-        border: const OutlineInputBorder(),
-        filled: true,
-        fillColor: Colors.white,
-      ),
-      keyboardType: keyboardType,
-    );
-  }
-
-  Widget _passwordField({
-    required TextEditingController controller,
-    required String label,
-    required String hint,
-    required bool obscureText,
-    required VoidCallback onToggle,
-  }) {
-    return TextField(
-      controller: controller,
-      decoration: InputDecoration(
-        labelText: label,
-        hintText: hint,
-        prefixIcon: const Icon(Icons.lock),
-        suffixIcon: IconButton(
-          icon: Icon(obscureText ? Icons.visibility : Icons.visibility_off),
-          onPressed: onToggle,
-        ),
-        border: const OutlineInputBorder(),
-        filled: true,
-        fillColor: Colors.white,
-      ),
-      obscureText: obscureText,
     );
   }
 
@@ -270,5 +112,122 @@ class _SignUpScreenState extends State<SignUpScreen> {
     _passwordController.dispose();
     _confirmPasswordController.dispose();
     super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+
+    return Scaffold(
+      appBar: AppBar(
+        title: Text(l10n?.creerCompte ?? 'Créer un compte'),
+      ),
+      body: SafeArea(
+        child: SingleChildScrollView(
+          padding: const EdgeInsetsDirectional.all(24),
+          child: Column(
+            children: [
+              const SizedBox(height: 16),
+              Icon(
+                Icons.person_add,
+                size: 60,
+                color: Theme.of(context).colorScheme.primary,
+              ),
+              const SizedBox(height: 16),
+              Text(
+                l10n?.inscription ?? 'Inscription',
+                style: TextStyle(
+                  fontSize: 28,
+                  fontWeight: FontWeight.bold,
+                  color: Theme.of(context).colorScheme.primary,
+                ),
+              ),
+              const SizedBox(height: 24),
+              TextField(
+                controller: _firstNameController,
+                decoration: InputDecoration(
+                  labelText: l10n?.prenom ?? 'Prénom',
+                  prefixIcon: const Icon(Icons.person),
+                ),
+              ),
+              const SizedBox(height: 14),
+              TextField(
+                controller: _lastNameController,
+                decoration: InputDecoration(
+                  labelText: l10n?.nom ?? 'Nom',
+                  prefixIcon: const Icon(Icons.person_outline),
+                ),
+              ),
+              const SizedBox(height: 14),
+              TextField(
+                controller: _emailController,
+                keyboardType: TextInputType.emailAddress,
+                decoration: InputDecoration(
+                  labelText: l10n?.email ?? 'Email',
+                  prefixIcon: const Icon(Icons.email),
+                ),
+              ),
+              const SizedBox(height: 14),
+              TextField(
+                controller: _passwordController,
+                obscureText: _obscurePassword,
+                decoration: InputDecoration(
+                  labelText: l10n?.motDePasse ?? 'Mot de passe',
+                  prefixIcon: const Icon(Icons.lock),
+                  suffixIcon: IconButton(
+                    icon: Icon(
+                      _obscurePassword ? Icons.visibility : Icons.visibility_off,
+                    ),
+                    onPressed: () =>
+                        setState(() => _obscurePassword = !_obscurePassword),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 14),
+              TextField(
+                controller: _confirmPasswordController,
+                obscureText: _obscureConfirmPassword,
+                decoration: InputDecoration(
+                  labelText: l10n?.confirmerMotDePasse ?? 'Confirmer le mot de passe',
+                  prefixIcon: const Icon(Icons.lock_outline),
+                  suffixIcon: IconButton(
+                    icon: Icon(
+                      _obscureConfirmPassword
+                          ? Icons.visibility
+                          : Icons.visibility_off,
+                    ),
+                    onPressed: () => setState(
+                      () => _obscureConfirmPassword = !_obscureConfirmPassword,
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 24),
+              _isLoading
+                  ? const CircularProgressIndicator()
+                  : SizedBox(
+                      width: double.infinity,
+                      child: ElevatedButton(
+                        onPressed: _handleSignUp,
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(vertical: 15),
+                          child: Text(
+                            l10n?.creerCompte ?? 'S\'inscrire',
+                            style: const TextStyle(fontSize: 18),
+                          ),
+                        ),
+                      ),
+                    ),
+              const SizedBox(height: 16),
+              TextButton(
+                onPressed: () =>
+                    Navigator.pushReplacementNamed(context, '/login'),
+                child: Text(l10n?.dejaCompte ?? 'Déjà un compte ? Se connecter'),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
   }
 }

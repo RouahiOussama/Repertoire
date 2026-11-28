@@ -1,0 +1,43 @@
+{
+  "@@locale": "fr",
+  "titre": "Liste des Contacts",
+  "contacts": "Contacts",
+  "ajouter": "Ajouter un contact",
+  "modifierContact": "Modifier le contact",
+  "nb": "{n, plural, =0{Aucun contact} =1{1 contact} other{{n} contacts}}",
+  "@nb": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "aucunContact": "Aucun contact trouvé",
+  "connexion": "Connexion",
+  "inscription": "Inscription",
+  "email": "Email",
+  "motDePasse": "Mot de passe",
+  "confirmerMotDePasse": "Confirmer le mot de passe",
+  "seConnecter": "Se connecter",
+  "creerCompte": "Créer un compte",
+  "dejaCompte": "Déjà un compte ? Se connecter",
+  "ou": "Ou",
+  "rechercher": "Rechercher un contact...",
+  "prenom": "Prénom",
+  "nom": "Nom",
+  "telephone": "Téléphone",
+  "obligatoire": "Obligatoire",
+  "numeroInvalide": "Numéro invalide",
+  "enregistrer": "Enregistrer",
+  "confirmation": "Confirmation",
+  "supprimerQuestion": "Voulez-vous supprimer ce contact ?",
+  "annuler": "Annuler",
+  "supprimer": "Supprimer",
+  "contactSupprime": "Contact supprimé",
+  "detail": "Détail",
+  "appeler": "Appeler",
+  "deconnexion": "Déconnexion",
+  "themeSombre": "Thème sombre",
+  "langue": "AR / FR",
+  "erreur": "Erreur"
+}
