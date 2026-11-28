@@ -30,8 +30,8 @@ migrate_working_dir/
 .flutter-plugins-dependencies
 .pub-cache/
 .pub/
-/build/
-/coverage/
+build/
+coverage/
 
 # Symbolication related
 app.*.symbols
@@ -40,11 +40,17 @@ app.*.symbols
 app.*.map.json
 
 # Android Studio will place build artifacts here
-/android/app/debug
-/android/app/profile
-/android/app/release
+mobile/android/app/debug
+mobile/android/app/profile
+mobile/android/app/release
 
 ~$*
-android/build/
+mobile/android/build/
+mobile/android/.kotlin/
 backend/__pycache__/
 backend/*.db
+
+# Android release signing (ne jamais publier sur GitHub)
+*.jks
+*.keystore
+mobile/android/key.properties
